@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx scripts/test.ts"
+    "test": "tsx scripts/test.ts",
+    "stress": "tsx scripts/stress.ts"
   },
   "dependencies": {
     "next": "16.4.6",

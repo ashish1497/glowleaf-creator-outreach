@@ -93,7 +93,7 @@ export default function Home() {
           </label>
           <div className="actions">
             <button className={`go ${busy ? "busy" : ""}`} disabled={!file || busy} onClick={() => run(false)}>{busy ? "Working…" : "Run outreach →"}</button>
-            <span className="dl muted">Try: <a href="/sample-roster.xlsx" download>sample roster</a> · <a href="/test-cases.xlsx" download>12 tricky replies</a> · <a href="/broken-roster.xlsx" download>broken file</a></span>
+            <span className="dl muted">Try: <a href="/sample-roster.xlsx" download>sample roster</a> · <a href="/test-cases.xlsx" download>12 tricky replies</a> · <a href="/personas-500.xlsx" download>500 personas</a> · <a href="/broken-roster.xlsx" download>broken file</a></span>
           </div>
           <details className="fmt">
             <summary>What the file needs</summary>

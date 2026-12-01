@@ -37,9 +37,31 @@ const ACCEPT =
 const UNSURE =
   /not sure|unsure|maybe|perhaps|let me (see|think|check)|will think|thinking about|get back to you|depends|tell me more|\?$/;
 
+// Keep only what the creator actually wrote: drop the quoted thread, signature
+// block, and numbers that are not money (phones, dates, times, handles, emails, URLs).
+export function cleanReply(text: string): string {
+  let t = text.replace(/\r\n?/g, "\n");
+  const cut = t.search(/^\s*(on .{3,120}wrote:|-{2,}\s*original message|-{2,}\s*forwarded message|from:\s.+@|sent from my )/im);
+  if (cut >= 0) t = t.slice(0, cut);
+  t = t.split("\n").filter((l) => !/^\s*>/.test(l)).join("\n");
+  const sig = t.search(/^\s*(--\s*|__+|(warm |kind |best )?regards,?|best,|thanks( & regards)?,|cheers,|sincerely,)\s*$/im);
+  if (sig > 0) t = t.slice(0, sig);
+  return t
+    .replace(/https?:\/\/\S+|www\.\S+/gi, " ")
+    .replace(/\S+@\S+\.\S+/g, " ")
+    .replace(/@[a-z0-9_.]+/gi, " ")
+    .replace(/(\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/g, " ")
+    .replace(/\b\d{1,2}[:.]\d{2}\s*(am|pm)?\b/gi, " ")
+    .replace(/\b\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(\s+\d{4})?/gi, " ")
+    .replace(/\b(19|20)\d{2}-\d{2}-\d{2}\b/g, " ")
+    .replace(/\b\d+\s*%/g, " ")
+    .trim();
+}
+
 export function classifyRules(raw: string): Classification {
-  const t = raw.toLowerCase().trim();
-  const fees = extractFees(raw);
+  const body = cleanReply(raw);
+  const t = body.toLowerCase().trim();
+  const fees = extractFees(body);
   const extras = EXTRA.filter(e => e.re.test(t)).map(e => e.label);
   const unsure = UNSURE.test(t);
   const yes = ACCEPT.test(t) && !/not sure|unsure/.test(t);
@@ -54,7 +76,9 @@ export function classifyRules(raw: string): Classification {
   if (OPTOUT.test(t)) return r('optout');
   if (extras.length)
     return r('extra_terms', fees.length === 1 ? fees[0] : null);
-  if (DECLINE.test(t) && !(yes && fees.length)) return r('decline');
+  // "15k se kam nahi hoga" / "not less than 15k" is a price floor, not a no.
+  const floor = fees.length === 1 && /(se )?kam nahi|not less than|no less than|nothing (less|below)|not below|can'?t go (lower|below)/.test(t);
+  if (DECLINE.test(t) && !floor && !(yes && fees.length)) return r('decline');
   if (fees.length > 1) return r('unclear'); // e.g. "10k for a reel, 15k with stories"
   const fee = fees[0] ?? null;
   if (fee !== null) return r(yes ? 'accept' : 'counter', fee);
@@ -96,7 +120,7 @@ export async function classify(
           { role: 'system', content: SYSTEM },
           {
             role: 'user',
-            content: `Fee currently offered: ${offeredFee}\nReply:\n"""${text}"""`,
+            content: `Fee currently offered: ${offeredFee}\nReply:\n"""${cleanReply(text)}"""`,
           },
         ],
       }),
@@ -120,7 +144,7 @@ export async function classify(
         ? Math.round(json.fee)
         : null;
     // A fee the model reports must actually appear in the text as money.
-    const seen = extractFees(text);
+    const seen = extractFees(cleanReply(text));
     if (fee !== null && !seen.includes(fee))
       fee = seen.length === 1 ? seen[0] : null;
     if (json.intent === 'counter' && fee === null) return rules;

@@ -35,7 +35,13 @@ The LLM (OpenRouter) only classifies replies. Fee limits are never left to the m
 
 Emoji yes, Hinglish yes and no ("haan kar lenge", "nahi"), audience size that is not a fee ("500k followers"), two prices in one reply (asks once), hard lines above the maximum ("18k final"), pressure ("2 other offers"), opt-outs ("pls don't mail me"), ad usage and exclusivity requests, silence then a late reply.
 
-`public/test-cases.xlsx` has 12 of these; `public/broken-roster.xlsx` shows a rejected file. `pnpm test` runs 98 checks.
+`public/test-cases.xlsx` has 12 of these; `public/broken-roster.xlsx` shows a rejected file. `pnpm test` runs 107 checks.
+
+## Persona stress test
+
+`pnpm stress 100000` generates 100,000 seeded synthetic creators (name, city, niche, follower tier with tier-based fees) across 17 behaviours (yes, ask within or above max, hard line, decline, opt-out, ghost, late yes, exclusivity, ad usage, vague, two prices, audience brag...) and 9 writing styles (plain, formal, casual, Hinglish, emoji, shouty, email signature with phone number, quoted earlier thread, terse). Every persona carries its expected outcome; the script reports accuracy by behaviour and style and fails if any deal exceeds the maximum, any subject lacks its invite ID, or an opted-out creator is emailed again. Add `--xlsx file.xlsx` to export the personas in the upload format plus an Expected sheet. `public/personas-500.xlsx` is a 500-persona upload.
+
+Latest run: 100,000 personas, 100% expected outcomes, 0 hard-guarantee violations. These personas come from templates written for this test, so 100% means the rules cover these phrasings, not every real reply; unseen phrasings fall back to one clarification, then a no.
 
 ## API
 

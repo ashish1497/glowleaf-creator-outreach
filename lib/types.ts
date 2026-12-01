@@ -31,19 +31,19 @@ export type Email = {
   subject: string;
   body: string;
   kind:
-    | "invite"
-    | "reminder"
-    | "clarify"
-    | "counter_max"
-    | "confirm"
-    | "polite_no"
-    | "holding"
-    | "escalation"
-    | "summary"
-    | "rejection";
+    | 'invite'
+    | 'reminder'
+    | 'clarify'
+    | 'counter_max'
+    | 'confirm'
+    | 'polite_no'
+    | 'holding'
+    | 'escalation'
+    | 'summary'
+    | 'rejection';
 };
 
-export type Status = "CONFIRMED" | "DECLINED" | "NO_RESPONSE" | "ESCALATED";
+export type Status = 'CONFIRMED' | 'DECLINED' | 'NO_RESPONSE' | 'ESCALATED';
 
 export type Outcome = {
   inviteId: string;
@@ -60,7 +60,7 @@ export type Outcome = {
 };
 
 export type ThreadEvent = {
-  from: "glowleaf" | "creator" | "manager" | "system";
+  from: 'glowleaf' | 'creator' | 'manager' | 'system';
   kind: string;
   text: string;
   subject?: string;
@@ -68,18 +68,18 @@ export type ThreadEvent = {
 };
 
 export type Intent =
-  | "accept"
-  | "counter"
-  | "decline"
-  | "unclear"
-  | "optout"
-  | "extra_terms";
+  | 'accept'
+  | 'counter'
+  | 'decline'
+  | 'unclear'
+  | 'optout'
+  | 'extra_terms';
 
 export type Classification = {
   intent: Intent;
   fee: number | null;
   extras: string[];
-  source: "llm" | "rules";
+  source: 'llm' | 'rules';
 };
 
 export type RunResult =
