@@ -5,3 +5,4 @@ node_modules
 input/
 *.tsbuildinfo
 next-env.d.ts
+demo-script.md

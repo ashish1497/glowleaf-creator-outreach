@@ -4,9 +4,9 @@ Upload a campaign roster (.xlsx). The system offers each creator their standard 
 
 ## Input
 
-- **Creators**: Creator ID, Name, Email, Niche, Standard Fee, Max Fee
-- **Invitations**: Invite ID, Creator ID, Campaign, Product, Deliverables, Posting Deadline, Manager Email
-- **Replies** (optional, simulation): Invite ID, Round, Reply. Missing replies mean the creator did not answer.
+- **Creators**: creator_id, name, email, niche, standard_fee, max_fee
+- **Invitations**: invite_id, creator_id, campaign, deliverables, post_deadline, manager_email (matches the Glowleaf input template)
+- **Replies** (optional, simulation): invite_id, round, reply. Missing replies mean the creator did not answer.
 
 Header matching is forgiving (case, spaces and punctuation are ignored).
 

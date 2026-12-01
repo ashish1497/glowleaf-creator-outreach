@@ -51,8 +51,8 @@ export default function Home() {
           <a href="/sample-roster.xlsx" download>Download sample roster</a>
         </div>
         <p className="meta" style={{ marginTop: 10 }}>
-          Sheets: <b>Creators</b> (ID, Name, Email, Niche, Standard Fee, Max Fee), <b>Invitations</b> (Invite ID, Creator ID, Campaign,
-          Product, Deliverables, Posting Deadline, Manager Email), optional <b>Replies</b> (Invite ID, Round, Reply) to simulate creator
+          Sheets: <b>Creators</b> (creator_id, name, email, niche, standard_fee, max_fee), <b>Invitations</b> (invite_id, creator_id, campaign,
+          deliverables, post_deadline, manager_email), optional <b>Replies</b> (invite_id, round, reply) to simulate creator
           replies. Emails are simulated: shown here, not sent.
         </p>
       </div>

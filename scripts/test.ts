@@ -16,6 +16,7 @@ async function main() {
 
   const bad = await runFile(readFileSync("samples/bad-roster.xlsx"));
   console.log(bad.ok ? "bad: unexpectedly ok" : bad.errors.join("\n"));
+  if (!bad.ok && bad.errors.length !== 3) fails.push("bad roster should report exactly 3 problems");
   if (bad.ok || bad.emails.some((e) => e.kind !== "rejection")) fails.push("bad roster should reject with no creator emails");
   const miss = await runFile(readFileSync("samples/missing-sheet.xlsx"));
   if (miss.ok) fails.push("missing sheet should reject");

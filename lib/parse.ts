@@ -22,7 +22,7 @@ function pick(row: Row, candidates: string[], avoid: string[] = []): string {
 
 function cell(v: unknown): string {
   if (v === null || v === undefined) return "";
-  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (v instanceof Date) { const d = new Date(v.getTime() + 12 * 3600e3); return d.toISOString().slice(0, 10); }
   return String(v).trim();
 }
 
@@ -67,7 +67,7 @@ export function parseSheets(wb: XLSX.WorkBook): ParsedWorkbook {
   const repliesSheet = findSheet(names, ["repl", "response", "inbox"]);
 
   const rows = (name: string | null): Row[] =>
-    name ? (XLSX.utils.sheet_to_json<Row>(wb.Sheets[name], { defval: "", raw: false }) as Row[]) : [];
+    name ? (XLSX.utils.sheet_to_json<Row>(wb.Sheets[name], { defval: "", raw: true }) as Row[]) : [];
 
   const rawFees: ParsedWorkbook["rawFees"] = [];
   const creators: Creator[] = rows(creatorsSheet)
