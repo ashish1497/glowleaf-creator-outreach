@@ -4,10 +4,11 @@ import { useState } from "react";
 import type { Email, Outcome, Status } from "@/lib/types";
 
 type Result =
-  | { ok: false; errors: string[]; emails: Email[]; fixes: string[]; ignored: string[] }
+  | { ok: false; system?: boolean; errors: string[]; emails: Email[]; fixes: string[]; ignored: string[] }
   | { ok: true; outcomes: Outcome[]; emails: Email[]; summaryText: string; fixes: string[]; ignored: string[] };
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+const MAX_BYTES = 4 * 1024 * 1024;
 const STATUSES: Status[] = ["CONFIRMED", "ESCALATED", "DECLINED", "NO_RESPONSE"];
 const LABEL: Record<Status, string> = { CONFIRMED: "confirmed", ESCALATED: "for your call", DECLINED: "declined", NO_RESPONSE: "no response" };
 const KIND: Record<string, string> = {
@@ -30,6 +31,12 @@ export default function Home() {
 
   async function run(withReplies = false) {
     if (!file) return;
+    const sys = (msg: string) => setRes({ ok: false, system: true, errors: [msg], emails: [], fixes: [], ignored: [] });
+    if (file.size > MAX_BYTES) {
+      sys(`This file is ${(file.size / 1048576).toFixed(1)} MB. The live app accepts files up to 4 MB and 1,500 invitations per upload. A real campaign is 12 to 15 creators; for very large test files (like the 100k personas), run them locally with "pnpm stress".`);
+      setTimeout(() => document.getElementById("check")?.scrollIntoView({ behavior: "smooth" }), 50);
+      return;
+    }
     setBusy(true);
     const fd = new FormData();
     fd.append("file", file);
@@ -40,9 +47,13 @@ export default function Home() {
     }
     try {
       const r = await fetch("/api/run", { method: "POST", body: fd });
-      setRes(await r.json());
+      const isJson = (r.headers.get("content-type") || "").includes("application/json");
+      if (isJson) setRes(await r.json());
+      else if (r.status === 413) sys("The file is larger than the server accepts (4 MB). Nothing was sent.");
+      else if (r.status === 504) sys("The run took longer than the server allows (60 seconds). Nothing was sent. Try a smaller file.");
+      else sys(`The server returned an error (HTTP ${r.status}). Nothing was sent. Try again.`);
     } catch {
-      setRes({ ok: false, errors: ["The server could not be reached. Nothing was sent. Try again."], emails: [], fixes: [], ignored: [] });
+      sys("The server could not be reached. Nothing was sent. Check your connection and try again.");
     }
     setBusy(false);
     setTimeout(() => document.getElementById("check")?.scrollIntoView({ behavior: "smooth" }), 50);
@@ -111,7 +122,12 @@ export default function Home() {
         <section className="sec" id="check">
           <header><strong>02</strong>Check</header>
           <div>
-            {!res.ok ? (
+            {!res.ok && res.system ? (
+              <>
+                <h2 className="bad">Couldn&rsquo;t run this file.</h2>
+                <p className="muted">{res.errors[0]}</p>
+              </>
+            ) : !res.ok ? (
               <>
                 <h2 className="bad">Stopped. Nothing was sent to any creator.</h2>
                 <p className="muted">{res.emails.length ? `The brand manager (${res.emails.map((e) => e.to).join(", ")}) was told what to fix.` : "No valid manager email was found, so fix these and upload again."}</p>

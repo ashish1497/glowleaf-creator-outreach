@@ -96,10 +96,11 @@ Rules: optout wins over everything. Asking for exclusivity or ad reuse makes int
 export async function classify(
   text: string,
   offeredFee: number,
+  useAI = true,
 ): Promise<Classification> {
   const rules = classifyRules(text);
   const key = process.env.OPENROUTER_API_KEY;
-  if (!key || !text.trim()) return rules;
+  if (!useAI || !key || !text.trim()) return rules;
   // Hard signals the model may not overrule.
   if (rules.intent === 'optout' || rules.intent === 'extra_terms') return rules;
   try {

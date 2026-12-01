@@ -294,6 +294,7 @@ async function main() {
     book({ Creators: C, Invitations: [INVITE_H] }),
     /no rows/,
   );
+  await blocked('too many invitations', book({ Creators: [CREATOR_H, ...Array.from({ length: 1501 }, (_, i) => creator(`C${i}`))], Invitations: [INVITE_H, ...Array.from({ length: 1501 }, (_, i) => invite(`INV-${i}`, `C${i}`))] }), /up to 1,500/);
   const junk = await runFile(Buffer.from('not an excel file'));
   check('not an excel file', !junk.ok);
 

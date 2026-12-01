@@ -14,6 +14,11 @@ import { validate } from './validate';
 
 export const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 const tag = (id: string) => `[${id}]`;
+// Run up to 12 invites at once; stop calling the AI after 40s so a run always
+// finishes inside the 60s serverless limit (rules take over, never a crash).
+const CONCURRENCY = 12;
+const AI_BUDGET_MS = 40_000;
+
 
 export function findCreator(
   creators: Creator[],
@@ -62,6 +67,7 @@ export async function negotiate(
   c: Creator,
   replies: Reply[],
   emails: Email[],
+  aiDeadline = Infinity,
 ): Promise<Outcome> {
   const log: string[] = [];
   const thread: ThreadEvent[] = [];
@@ -141,7 +147,7 @@ export async function negotiate(
       );
     }
     replied = true;
-    const cl = await classify(reply.text, offered);
+    const cl = await classify(reply.text, offered, Date.now() < aiDeadline);
     thread.push({
       from: 'creator',
       kind: 'reply',
@@ -300,13 +306,25 @@ export async function runWorkbook(p: ParsedWorkbook): Promise<RunResult> {
   if (orphan.length)
     ignored.push(`Replies for unknown invites skipped: ${orphan.join(', ')}.`);
 
-  const emails: Email[] = [];
-  const outcomes: Outcome[] = [];
-  for (const inv of invitations) {
-    const c = findCreator(p.creators, inv.creatorId)!;
-    const replies = p.replies.filter(r => r.inviteId === inv.inviteId);
-    outcomes.push(await negotiate(inv, c, replies, emails));
-  }
+  // Group replies once, then negotiate invites concurrently (bounded) so AI
+  // calls overlap. Each invite keeps its own outbox so email order stays stable.
+  const repliesBy = new Map<string, Reply[]>();
+  for (const r of p.replies) (repliesBy.get(r.inviteId) ?? repliesBy.set(r.inviteId, []).get(r.inviteId)!).push(r);
+  const creatorBy = new Map(p.creators.map(c => [c.id.toLowerCase(), c]));
+  const deadline = Date.now() + AI_BUDGET_MS;
+  const perInvite: Email[][] = invitations.map(() => []);
+  const outcomes: Outcome[] = new Array(invitations.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < invitations.length) {
+      const i = next++;
+      const inv = invitations[i];
+      const c = creatorBy.get(inv.creatorId.toLowerCase())!;
+      outcomes[i] = await negotiate(inv, c, repliesBy.get(inv.inviteId) ?? [], perInvite[i], deadline);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, invitations.length) }, worker));
+  const emails: Email[] = perInvite.flat();
 
   const line = (o: Outcome) =>
     `${o.inviteId} | ${o.status} | ${o.status === 'CONFIRMED' && o.fee !== null ? o.fee : '-'}`;

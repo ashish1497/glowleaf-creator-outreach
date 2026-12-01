@@ -1,5 +1,7 @@
 import type { ParsedWorkbook } from './parse';
 
+export const MAX_INVITES = 1500;
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 // Blocking problems only. Empty list = safe to contact creators.
@@ -16,6 +18,10 @@ export function validate(p: ParsedWorkbook): string[] {
   if (p.missingColumns.length) return errors;
 
   if (p.creators.length === 0) errors.push('The Creators sheet has no rows.');
+  if (p.invitations.length > MAX_INVITES)
+    errors.push(
+      `This file has ${p.invitations.length.toLocaleString('en-IN')} invitations. One upload handles up to ${MAX_INVITES.toLocaleString('en-IN')} (a campaign is usually 12 to 15). Split the file and upload each part.`,
+    );
   if (p.invitations.length === 0)
     errors.push('The Invitations sheet has no rows.');
 
