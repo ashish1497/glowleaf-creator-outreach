@@ -94,8 +94,12 @@ details.fmt summary { cursor: pointer; font: 500 12px var(--mono); letter-spacin
 .note .x { position: absolute; right: 0; top: 0; }
 
 /* outcome */
-.tally { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 4px 0 24px; font: 13px var(--mono); }
-.tally b { font: 400 30px/1 var(--serif); margin-right: 6px; }
+.tally { display: flex; flex-wrap: wrap; gap: 8px 8px; margin: 4px 0 24px; }
+.tally button { all: unset; cursor: pointer; font: 13px var(--mono); padding: 8px 14px; border: 1px solid var(--rule); display: inline-flex; align-items: baseline; gap: 8px; }
+.tally button:hover { border-color: var(--ink); }
+.tally button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tally button[aria-pressed="true"] { background: var(--glow); color: #1b1a17; border-color: var(--glow); }
+.tally b { font: 400 30px/1 var(--serif); }
 .receipt { background: var(--ink); color: var(--paper); padding: 22px 26px; position: relative; }
 .receipt .lbl { font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .6; margin-bottom: 12px; }
 .receipt pre { margin: 0; font: 15px/1.75 var(--mono); white-space: pre-wrap; }
@@ -179,3 +183,12 @@ details.fmt summary { cursor: pointer; font: 500 12px var(--mono); letter-spacin
   .spine li span { font-size: 24px; }
   .page { padding: 0 16px 80px; }
 }
+
+.receipt pre.scroll { max-height: 230px; overflow: auto; padding-right: 12px; }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; padding: 12px 0; margin-top: 28px; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.bar input { flex: 1; font: 14px var(--mono); padding: 10px 12px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink-2); }
+.bar input:focus { outline: 2px solid var(--glow); outline-offset: -1px; }
+.bar + .ledger { margin-top: 0; border-top: 0; }
+.more-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 20px 0 4px; font-size: 12px; }
+.note details.more { margin-top: 6px; font-size: 14px; }
+.note details.more summary { cursor: pointer; font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }

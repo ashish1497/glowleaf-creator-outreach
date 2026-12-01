@@ -9,6 +9,8 @@ type Result =
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const MAX_BYTES = 4 * 1024 * 1024;
+const PAGE = 25;
+const NOTE_PREVIEW = 4;
 const STATUSES: Status[] = ["CONFIRMED", "ESCALATED", "DECLINED", "NO_RESPONSE"];
 const LABEL: Record<Status, string> = { CONFIRMED: "confirmed", ESCALATED: "for your call", DECLINED: "declined", NO_RESPONSE: "no response" };
 const KIND: Record<string, string> = {
@@ -26,8 +28,13 @@ export default function Home() {
   const [hide, setHide] = useState<Record<string, boolean>>({});
   const [box, setBox] = useState<"all" | "creators" | "manager">("all");
   const [copied, setCopied] = useState(false);
+  const [filter, setFilter] = useState<Status | "ALL">("ALL");
+  const [q, setQ] = useState("");
+  const [shown, setShown] = useState(PAGE);
+  const [mailShown, setMailShown] = useState(PAGE);
+  const resetView = () => { setFilter("ALL"); setQ(""); setShown(PAGE); setMailShown(PAGE); setOpen(null); };
 
-  const pick = (f: File | null | undefined) => { if (f) { setFile(f); setRes(null); setReplies({}); setHide({}); setOpen(null); } };
+  const pick = (f: File | null | undefined) => { if (f) { setFile(f); setRes(null); setReplies({}); setHide({}); resetView(); } };
 
   async function run(withReplies = false) {
     if (!file) return;
@@ -48,7 +55,7 @@ export default function Home() {
     try {
       const r = await fetch("/api/run", { method: "POST", body: fd });
       const isJson = (r.headers.get("content-type") || "").includes("application/json");
-      if (isJson) setRes(await r.json());
+      if (isJson) { resetView(); setRes(await r.json()); }
       else if (r.status === 413) sys("The file is larger than the server accepts (4 MB). Nothing was sent.");
       else if (r.status === 504) sys("The run took longer than the server allows (60 seconds). Nothing was sent. Try a smaller file.");
       else sys(`The server returned an error (HTTP ${r.status}). Nothing was sent. Try again.`);
@@ -61,6 +68,8 @@ export default function Home() {
 
   const step = !res ? (file ? 2 : 1) : 3;
   const stopped = res && !res.ok;
+  const needle = q.trim().toLowerCase();
+  const filtered = res?.ok ? res.outcomes.filter((o) => (filter === "ALL" || o.status === filter) && (!needle || `${o.inviteId} ${o.creatorName} ${o.creatorId}`.toLowerCase().includes(needle))) : [];
   const mails = res ? res.emails.filter((e) => box === "all" || (box === "manager" ? ["summary", "escalation", "rejection"].includes(e.kind) : !["summary", "escalation", "rejection"].includes(e.kind))) : [];
 
   return (
@@ -142,14 +151,14 @@ export default function Home() {
             {res.fixes.length > 0 && !hide.fix && (
               <div className="note fix" role="status">
                 <h4>We cleaned up {res.fixes.length} thing{res.fixes.length === 1 ? "" : "s"}</h4>
-                <ul>{res.fixes.map((f, i) => <li key={i}>{f}</li>)}</ul>
+                <ul>{res.fixes.slice(0, NOTE_PREVIEW).map((f, i) => <li key={i}>{f}</li>)}</ul>{res.fixes.length > NOTE_PREVIEW && <details className="more"><summary>Show {res.fixes.length - NOTE_PREVIEW} more</summary><ul>{res.fixes.slice(NOTE_PREVIEW).map((f, i) => <li key={i}>{f}</li>)}</ul></details>}
                 <button className="ghost x" onClick={() => setHide({ ...hide, fix: true })}>Dismiss</button>
               </div>
             )}
             {res.ignored.length > 0 && !hide.ign && (
               <div className="note" role="status">
                 <h4>We ignored {res.ignored.length} thing{res.ignored.length === 1 ? "" : "s"}</h4>
-                <ul>{res.ignored.map((f, i) => <li key={i}>{f}</li>)}</ul>
+                <ul>{res.ignored.slice(0, NOTE_PREVIEW).map((f, i) => <li key={i}>{f}</li>)}</ul>{res.ignored.length > NOTE_PREVIEW && <details className="more"><summary>Show {res.ignored.length - NOTE_PREVIEW} more</summary><ul>{res.ignored.slice(NOTE_PREVIEW).map((f, i) => <li key={i}>{f}</li>)}</ul></details>}
                 <button className="ghost x" onClick={() => setHide({ ...hide, ign: true })}>Dismiss</button>
               </div>
             )}
@@ -161,17 +170,27 @@ export default function Home() {
         <section className="sec">
           <header><strong>03</strong>Outcome</header>
           <div>
-            <div className="tally">
-              {STATUSES.map((s) => <span key={s}><b>{res.outcomes.filter((o) => o.status === s).length}</b>{LABEL[s]}</span>)}
+            <div className="tally" role="group" aria-label="Filter invitations by outcome">
+              <button aria-pressed={filter === "ALL"} onClick={() => { setFilter("ALL"); setShown(PAGE); }}><b>{res.outcomes.length}</b>all</button>
+              {STATUSES.map((s) => (
+                <button key={s} aria-pressed={filter === s} onClick={() => { setFilter(s); setShown(PAGE); }}><b>{res.outcomes.filter((o) => o.status === s).length}</b>{LABEL[s]}</button>
+              ))}
             </div>
             <div className="receipt">
               <div className="lbl">Creator outreach summary · to {[...new Set(res.emails.filter((e) => e.kind === "summary").map((e) => e.to))].join(", ")}</div>
-              <pre>{res.summaryText}</pre>
+              <pre className={res.outcomes.length > 12 ? "scroll" : ""} tabIndex={res.outcomes.length > 12 ? 0 : undefined}>{res.summaryText}</pre>
               <button className="ghost copy" onClick={() => { navigator.clipboard?.writeText(res.summaryText); setCopied(true); setTimeout(() => setCopied(false), 1400); }}>{copied ? "Copied" : "Copy"}</button>
             </div>
 
+            {res.outcomes.length > PAGE && (
+              <div className="bar">
+                <input type="search" placeholder="Find by invite ID, creator name or ID" aria-label="Find an invitation" value={q} onChange={(e) => { setQ(e.target.value); setShown(PAGE); }} />
+                <span className="mono faint">{filtered.length} of {res.outcomes.length}</span>
+              </div>
+            )}
             <div className="ledger">
-              {res.outcomes.map((o) => (
+              {filtered.length === 0 && <p className="muted" style={{ padding: "18px 0" }}>No invitations match.</p>}
+              {filtered.slice(0, shown).map((o) => (
                 <div key={o.inviteId} className={`row ${open === o.inviteId ? "open" : ""}`}>
                   <button aria-expanded={open === o.inviteId} onClick={() => setOpen(open === o.inviteId ? null : o.inviteId)}>
                     <span className="id">{o.inviteId}</span>
@@ -209,6 +228,13 @@ export default function Home() {
                 </div>
               ))}
             </div>
+            {filtered.length > shown && (
+              <div className="more-bar">
+                <button className="ghost" onClick={() => setShown(shown + PAGE)}>Show {Math.min(PAGE, filtered.length - shown)} more</button>
+                <button className="ghost" onClick={() => setShown(filtered.length)}>Show all {filtered.length}</button>
+                <span className="mono faint">{shown} of {filtered.length}</span>
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -219,10 +245,10 @@ export default function Home() {
           <div>
             <div className="tabs" role="tablist">
               {(["all", "creators", "manager"] as const).map((t) => (
-                <button key={t} role="tab" aria-selected={box === t} className={box === t ? "on" : ""} onClick={() => setBox(t)}>{t === "all" ? "All" : t === "creators" ? "To creators" : "To manager"}</button>
+                <button key={t} role="tab" aria-selected={box === t} className={box === t ? "on" : ""} onClick={() => { setBox(t); setMailShown(PAGE); }}>{t === "all" ? "All" : t === "creators" ? "To creators" : "To manager"}</button>
               ))}
             </div>
-            {mails.map((e, i) => (
+            {mails.slice(0, mailShown).map((e, i) => (
               <div key={i} className={`mail ${["summary", "escalation", "rejection"].includes(e.kind) ? "mgr" : ""}`}>
                 <div className="k">{KIND[e.kind] ?? e.kind}</div>
                 <details>
@@ -231,6 +257,12 @@ export default function Home() {
                 </details>
               </div>
             ))}
+            {mails.length > mailShown && (
+              <div className="more-bar">
+                <button className="ghost" onClick={() => setMailShown(mailShown + PAGE)}>Show {Math.min(PAGE, mails.length - mailShown)} more</button>
+                <span className="mono faint">{mailShown} of {mails.length}</span>
+              </div>
+            )}
           </div>
         </section>
       )}
