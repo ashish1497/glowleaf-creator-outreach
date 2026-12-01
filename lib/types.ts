@@ -53,6 +53,18 @@ export type Outcome = {
   fee: number | null;
   reason: string;
   log: string[];
+  thread: ThreadEvent[];
+  creatorEmail: string;
+  standardFee: number;
+  maxFee: number;
+};
+
+export type ThreadEvent = {
+  from: "glowleaf" | "creator" | "manager" | "system";
+  kind: string;
+  text: string;
+  subject?: string;
+  read?: string; // how the system read a creator reply
 };
 
 export type Intent =
@@ -76,6 +88,8 @@ export type RunResult =
       errors: string[];
       emails: Email[];
       sentToCreators: 0;
+      fixes: string[];
+      ignored: string[];
     }
   | {
       ok: true;
@@ -84,4 +98,6 @@ export type RunResult =
       emails: Email[];
       summaryLines: string[];
       summaryText: string;
+      fixes: string[];
+      ignored: string[];
     };
